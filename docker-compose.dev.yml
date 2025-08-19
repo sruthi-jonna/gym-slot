@@ -1,0 +1,64 @@
+version: '3.8'
+
+services:
+  # Development web application with hot reload
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+      - PORT=3000
+      - MONGODB_URI=mongodb://mongo:27017/gym_reservation_db_dev
+      - JWT_SECRET=dev-jwt-secret-key
+      - JWT_EXPIRES_IN=7d
+      - GYM_NAME=FitReserve Gym (Dev)
+      - MAX_RESERVATIONS_PER_USER=5
+      - RESERVATION_ADVANCE_DAYS=30
+    volumes:
+      - .:/app
+      - /app/node_modules
+    depends_on:
+      - mongo
+    restart: unless-stopped
+    networks:
+      - dev-network
+    command: npm run dev
+
+  # MongoDB for development
+  mongo:
+    image: mongo:6.0
+    ports:
+      - "27017:27017"
+    environment:
+      - MONGO_INITDB_DATABASE=gym_reservation_db_dev
+    volumes:
+      - mongo_dev_data:/data/db
+    restart: unless-stopped
+    networks:
+      - dev-network
+
+  # MongoDB Express for database management
+  mongo-express:
+    image: mongo-express:latest
+    ports:
+      - "8081:8081"
+    environment:
+      - ME_CONFIG_MONGODB_URL=mongodb://mongo:27017
+      - ME_CONFIG_BASICAUTH_USERNAME=admin
+      - ME_CONFIG_BASICAUTH_PASSWORD=admin123
+    depends_on:
+      - mongo
+    restart: unless-stopped
+    networks:
+      - dev-network
+
+volumes:
+  mongo_dev_data:
+    driver: local
+
+networks:
+  dev-network:
+    driver: bridge
